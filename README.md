@@ -14,6 +14,11 @@ using the 4S atlas family (156–1056 regions), plus the regional-volume control
 6. `volumes_4S156.py` – extracts regional volumes (mm³) of the 156 regions from the subject-space segmentations.
 7. `volume_baseline.py` – classifies with regional volumes alone, to test how much the volume-only signal explains.
 8. `volume_adjusted.py` – removes each region's own volume from its network measures (training folds only) and repeats the CN vs AD classification.
+9. `nested_ml_selection.py` – repeats the nested cross-validation and stores, for every configuration, the inner-CV score, the outer-test balanced accuracy, the out-of-fold predictions and the selection count of every feature (used for confidence intervals, nested selection of the configuration and region tables).
+10. `nested_ml_fixed_k.py` – evaluates all resolutions with the same absolute numbers of selected features (10, 25, 50, 100, 200, 400).
+11. `permutation_node_repeated.py` – label permutations in which every configuration is evaluated with the same 10 repetitions as the observed data; stores the 10-repetition mean.
+12. `summarize_selection.py` – bootstrap confidence intervals, nested selection of the configuration, resolution and threshold contrasts and fixed-k contrasts.
+13. `summarize_repeated_permutations.py` – permutation p-values (mean over configurations, per threshold, per resolution, resolution slope, per configuration and family-wise).
 
 ## Usage
 
@@ -31,6 +36,21 @@ python permutation_node.py CN_AD --start $((SLURM_ARRAY_TASK_ID*50)) --n 50
 # 4) summary and 5) report
 python summarize_permutations.py
 python build_excel_report.py --covariates covariates.csv
+
+# 6) records for confidence intervals, nested selection and region counts
+python nested_ml_selection.py CN_AD --repeats 10
+
+# 7) fixed numbers of selected features
+python nested_ml_fixed_k.py CN_AD --repeats 10 --kgrid 10,25,50,100,200,400
+
+# 8) permutations with 10 repetitions each (e.g. a SLURM array of 20 jobs x 10)
+python permutation_node_repeated.py CN_AD --start $((SLURM_ARRAY_TASK_ID*10)) --n 10 --repeats 10
+
+# 9) summaries
+python summarize_selection.py --selection-dir $SNET_BASE/final_ml/selection_records \
+    --fixed-k-dir $SNET_BASE/final_ml/fixed_k
+python summarize_repeated_permutations.py --results-dir $SNET_BASE/final_ml \
+    --null-dir $SNET_BASE/final_ml/permutations_repeated
 ```
 
 Tasks: `CN_AD`, `CN_MCI`, `MCI_AD`. Covariate file: CSV with columns `subject,age,sex`
